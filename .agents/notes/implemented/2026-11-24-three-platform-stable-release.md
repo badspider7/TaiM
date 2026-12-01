@@ -39,7 +39,7 @@ Windows、macOS Apple 芯片和 Linux x64 分别在本机架构的 runner 构建
 
 ## 提交追踪
 
-- Windows 启动修复在工作区，未提交。基准 `HEAD` 为 `cae1054f291f1a4d5b261ff4d181943519eb2096`。
+- Windows 启动修复提交：`c0e4bcb307c96993409975211991cfc47e8212ed`。基准 `HEAD` 为 `cae1054f291f1a4d5b261ff4d181943519eb2096`。
 - 实现提交：`6ba8170fe2b83636af29b08e69111c0e961796f2`。
 - 发布路径修正提交：`9f056c6c229ef74a177b4c4622353afc85bb5204`。
 - 手动运行校验修正提交：`0b82b36af7ab3f7cb28036540429142b906a6615`。
