@@ -1,0 +1,2 @@
+patchedDependencies:
+  get-windows@9.1.1: patches/get-windows@9.1.1.patch

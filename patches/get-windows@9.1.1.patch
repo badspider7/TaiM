@@ -1,0 +1,21 @@
+diff --git a/lib/windows.js b/lib/windows.js
+index 2f27ab9e691363d55d6b20a4af12082d855469a2..2c2bf3f49764acc9e3a5e2a6f58b2f24fcb10709 100644
+--- a/lib/windows.js
++++ b/lib/windows.js
+@@ -2,14 +2,14 @@ import path from 'node:path';
+ import fs from 'node:fs';
+ import {fileURLToPath} from 'node:url';
+ import {createRequire} from 'node:module';
+-import preGyp from '@mapbox/node-pre-gyp';
++import process from 'node:process';
+ 
+ const __dirname = path.dirname(fileURLToPath(import.meta.url));
+ 
+ const getAddon = () => {
+ 	const require = createRequire(import.meta.url);
+ 
+-	const bindingPath = preGyp.find(path.resolve(path.join(__dirname, '../package.json')));
++	const bindingPath = path.join(__dirname, 'binding', 'napi-9-win32-unknown-' + process.arch, 'node-get-windows.node');
+ 
+ 	return (fs.existsSync(bindingPath)) ? require(bindingPath) : {
+ 		getActiveWindow() {},

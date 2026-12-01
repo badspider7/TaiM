@@ -51,7 +51,9 @@ jobs:
             # A manual run can package a tag that predates the preparation script.
             ref: ${{ github.workflow_sha }}
             path: release/.ci
-            sparse-checkout: /scripts/prepare-release.mjs
+            sparse-checkout: |
+              /scripts/prepare-release.mjs
+              /scripts/test-packaged-windows.ps1
             sparse-checkout-cone-mode: false
             persist-credentials: false
       - &prepare-release
@@ -72,6 +74,8 @@ jobs:
         run: pnpm test
       - name: Build NSIS installer
         run: pnpm exec electron-builder --win --publish never
+      - name: Smoke test packaged Windows app
+        run: ./release/.ci/scripts/test-packaged-windows.ps1 "release/${{ steps.version.outputs.version }}/win-unpacked/TaiM.exe"
       - name: Package public browser extension
         run: pnpm package:extension
       - name: Verify update metadata and generate checksums

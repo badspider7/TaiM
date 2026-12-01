@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  get-windows@9.1.1:
+    hash: a15bfc112d1d922604d63247df7467e5cfce7987c8389fb87dbfa1f2fe3cb8c0
+    path: patches/get-windows@9.1.1.patch
+
 importers:
 
   .:
@@ -34,7 +39,7 @@ importers:
         version: 6.2.1
       get-windows:
         specifier: ^9.1.1
-        version: 9.1.1(encoding@0.1.13)
+        version: 9.1.1(patch_hash=a15bfc112d1d922604d63247df7467e5cfce7987c8389fb87dbfa1f2fe3cb8c0)(encoding@0.1.13)
       lucide-vue-next:
         specifier: ^0.408.0
         version: 0.408.0(vue@3.4.37(typescript@5.5.4))
@@ -6481,7 +6486,7 @@ snapshots:
     dependencies:
       resolve-pkg-maps: 1.0.0
 
-  get-windows@9.1.1(encoding@0.1.13):
+  get-windows@9.1.1(patch_hash=a15bfc112d1d922604d63247df7467e5cfce7987c8389fb87dbfa1f2fe3cb8c0)(encoding@0.1.13):
     optionalDependencies:
       '@mapbox/node-pre-gyp': 1.0.11(encoding@0.1.13)
       node-addon-api: 8.1.0

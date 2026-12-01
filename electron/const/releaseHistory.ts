@@ -1,6 +1,12 @@
 // Keep the local history available even when the update server cannot be reached.
 export const releaseHistory = [
   {
+    version: '0.0.3',
+    date: '2026-12-02',
+    title: '修复 Windows 安装版启动报错',
+    notes: ['修复更新后启动时弹出 ERR_REQUIRE_ESM 错误、无法进入主界面的问题。'],
+  },
+  {
     version: '0.0.2',
     date: '2026-12-01',
     title: '修复中文路径下的应用图标',

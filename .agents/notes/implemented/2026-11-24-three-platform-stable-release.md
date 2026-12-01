@@ -24,6 +24,8 @@ Windows、macOS Apple 芯片和 Linux x64 分别在本机架构的 runner 构建
 
 ## 涉及文件
 
+- [get-windows 补丁](../../../patches/get-windows@9.1.1.patch)、[pnpm 配置](../../../pnpm-workspace.yaml) 和[锁文件](../../../pnpm-lock.yaml) 让 Windows 运行时直接加载随包分发的 Node-API 9 模块。构建阶段仍通过 node-pre-gyp 准备二进制。
+- [Windows 成品启动测试](../../../scripts/test-packaged-windows.ps1) 在临时配置和数据库目录启动实际打包程序，检查原生模块、数据库初始化和渲染进程。
 - [release.yml](../../../.github/workflows/release.yml) 构建三个平台、核对附件、生成统一 SHA256 文件并依据版本类型发布。
 - [rebuild.js](../../../rebuild.js) 在所有平台重建 SQLite，仅在 Windows 准备 get-windows 的 Windows 二进制。
 - [package.json](../../../package.json) 提供本地构建版本，[releaseHistory.ts](../../../electron/const/releaseHistory.ts) 提供离线更新说明。
@@ -32,10 +34,12 @@ Windows、macOS Apple 芯片和 Linux x64 分别在本机架构的 runner 构建
 
 ## 验证与限制
 
+已安装的 Windows 0.0.2 中，node-pre-gyp 的日志依赖通过 CommonJS 的 string-width 4.2.3 加载了 ESM 的 strip-ansi 7.1.0，导致主进程在启动阶段退出。用该安装包直接加载 Windows 原生模块后，成品启动测试通过。
 本地 `pnpm lint`、`pnpm build`、`pnpm test` 通过。`v0.0.1` 首次运行中三个平台构建均成功，但发布任务因通配上传路径保留版本子目录而未通过。修正上传路径后的手动运行又发现 Windows 校验步骤仍读取主分支名称；统一使用传入的发布标签后，[再次运行](https://github.com/badspider7/TaiM/actions/runs/45321838189)的三个平台构建和发布任务全部成功。[GitHub Release](https://github.com/badspider7/TaiM/releases/tag/v0.0.1) 已公开，API 返回 `draft=false`、`prerelease=false`，有三个平台的安装包及更新、校验附件。真实设备安装结果待验证。
 
 ## 提交追踪
 
+- Windows 启动修复在工作区，未提交。基准 `HEAD` 为 `cae1054f291f1a4d5b261ff4d181943519eb2096`。
 - 实现提交：`6ba8170fe2b83636af29b08e69111c0e961796f2`。
 - 发布路径修正提交：`9f056c6c229ef74a177b4c4622353afc85bb5204`。
 - 手动运行校验修正提交：`0b82b36af7ab3f7cb28036540429142b906a6615`。
