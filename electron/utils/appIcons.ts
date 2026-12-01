@@ -11,7 +11,9 @@ const icons = new Map<string, string>()
 // its own. Windows package logos can also live outside the executable.
 const windowsIconScript = String.raw`
 $ErrorActionPreference = 'Stop'
-$file = [Console]::In.ReadToEnd().Trim()
+# Node sends the path as UTF-8, independently of the Windows console code page.
+$reader = [IO.StreamReader]::new([Console]::OpenStandardInput(), [Text.Encoding]::UTF8)
+$file = $reader.ReadToEnd()
 if (-not [IO.File]::Exists($file)) { exit 0 }
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
@@ -105,7 +107,7 @@ function getWindowsIcon(file: string): Promise<string | null> {
       resolve(image.isEmpty() ? null : image.toDataURL())
     })
     child.stdin.on('error', () => { /* The child may exit before receiving the path. */ })
-    child.stdin.end(file)
+    child.stdin.end(file, 'utf8')
   })
 }
 

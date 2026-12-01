@@ -95,6 +95,27 @@ async function run() {
       assert.equal(db.prepare('SELECT iconFile FROM AppModels WHERE name = ?').get(record.name).iconFile, '')
       db.prepare('UPDATE AppModels SET file = ? WHERE name = ?').run(record.file, record.name)
     })
+    await test('Windows icons backfill existing usage for executables in Chinese directories', async () => {
+      const { getApplicationIcon, refreshApplicationIcons } = await import('../electron/utils/appIcons.ts')
+      const { nativeImage } = await import('electron')
+      const directory = path.join(temporary, '英雄联盟')
+      const file = path.join(directory, 'League of Legends.exe')
+      await fs.mkdir(directory)
+      await fs.copyFile(process.execPath, file)
+
+      db.exec('SAVEPOINT unicode_icon_fixture')
+      try {
+        db.prepare('UPDATE AppModels SET file = ?, iconFile = ? WHERE name = ?').run(file, '', record.name)
+        await refreshApplicationIcons()
+        const saved = db.prepare('SELECT iconFile, totalTime FROM AppModels WHERE name = ?').get(record.name)
+        assert.ok(nativeImage.createFromDataURL(saved.iconFile).getSize().width >= 32)
+        assert.equal(saved.iconFile, await getApplicationIcon(process.execPath))
+        assert.equal(saved.totalTime, 60)
+      }
+      finally {
+        db.exec('ROLLBACK TO unicode_icon_fixture; RELEASE unicode_icon_fixture')
+      }
+    })
     await test('Invalid duration ignored and failed writes roll back all totals', () => {
       write({ ...record, duration: -300 })
       db.exec('CREATE TRIGGER fail_hour BEFORE UPDATE ON HoursLogModels BEGIN SELECT RAISE(ABORT, \'test\'); END')
