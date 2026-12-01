@@ -8,13 +8,47 @@ import { spawnSync } from 'node:child_process'
 
 const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'taim-release-'))
 const version = '1.2.3-beta.2'
+const packageFile = path.join(temporary, 'package.json')
+const notesFile = path.join(temporary, 'docs', 'release-notes.md')
+const stepOutput = path.join(temporary, 'step-output.txt')
+await fs.mkdir(path.dirname(notesFile))
+await fs.writeFile(packageFile, JSON.stringify({ name: 'taim', version: '0.0.1' }))
+await fs.writeFile(notesFile, '- Package fixes.\n')
+
+function prepare(ref) {
+  return spawnSync(process.execPath, [path.resolve('scripts/prepare-release.mjs')], {
+    cwd: temporary,
+    encoding: 'utf8',
+    env: { ...process.env, RELEASE_REF: ref, GITHUB_OUTPUT: stepOutput },
+  })
+}
+for (const ref of ['refs/heads/v1.2.3', 'refs/tags/v1.2', 'refs/tags/v1.2.3-beta.02'])
+  assert.notEqual(prepare(ref).status, 0)
+assert.equal(JSON.parse(await fs.readFile(packageFile, 'utf8')).version, '0.0.1')
+await assert.rejects(fs.access(stepOutput), { code: 'ENOENT' })
+
+const stableNotes = '## TaiM 1.2.3\n\n- Previously published notes.\n'
+await fs.writeFile(notesFile, stableNotes)
+const stable = prepare('refs/tags/v1.2.3')
+assert.equal(stable.status, 0, stable.stderr)
+assert.equal(await fs.readFile(stepOutput, 'utf8'), 'tag=v1.2.3\nversion=1.2.3\nprerelease=false\n')
+assert.equal(await fs.readFile(notesFile, 'utf8'), stableNotes)
+
+await fs.writeFile(notesFile, '- Package fixes.\n')
+await fs.writeFile(stepOutput, '')
+const beta = prepare(`refs/tags/v${version}`)
+assert.equal(beta.status, 0, beta.stderr)
+assert.equal(await fs.readFile(stepOutput, 'utf8'), `tag=v${version}\nversion=${version}\nprerelease=true\n`)
+assert.deepEqual(JSON.parse(await fs.readFile(packageFile, 'utf8')), { name: 'taim', version })
+const releaseNotes = await fs.readFile(notesFile, 'utf8')
+assert.equal(releaseNotes, `## TaiM ${version}\n\n- Package fixes.\n`)
+
 const output = path.join(temporary, 'release', version)
 await fs.mkdir(output, { recursive: true })
-await fs.writeFile(path.join(temporary, 'package.json'), JSON.stringify({ version }))
 const name = `TaiM-Windows-${version}-Setup.exe`
 const body = Buffer.from('Release verification fixture; never executed')
 const sha512 = createHash('sha512').update(body).digest('base64')
-const manifest = { version, path: name, sha512, releaseNotes: `Release ${version}`, files: [{ url: name, sha512, size: body.length }] }
+const manifest = { version, path: name, sha512, releaseNotes, files: [{ url: name, sha512, size: body.length }] }
 await fs.writeFile(path.join(output, name), body)
 await fs.writeFile(path.join(output, `${name}.blockmap`), 'blockmap fixture')
 await fs.writeFile(path.join(output, 'latest.yml'), JSON.stringify(manifest))
@@ -35,4 +69,4 @@ await fs.writeFile(path.join(output, name), 'tampered installer')
 const invalid = verify()
 assert.notEqual(invalid.status, 0)
 assert.ok(invalid.stderr.includes('Installer checksum mismatch'))
-console.log('Release verification passed: diagnostic YAML excluded, tampered installer rejected.')
+console.log('Release verification passed: tag version, release notes, update metadata and installer checksums.')

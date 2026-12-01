@@ -14,22 +14,21 @@
 
 更新源对应当前 Git 远程仓库：`badspider7/TaiM` 的 GitHub Releases。构建时由 electron-builder 生成 `resources/app-update.yml`；应用不硬编码安装包 URL，也不携带 GitHub Token。
 
-1. 修改 `package.json` 的版本号，确保高于旧安装版。正式版不带 `-beta` 等预发布后缀，例如 `0.0.1` 高于 `0.0.1-beta.4`。
-2. 在 `electron/const/releaseHistory.ts` 顶部追加固定版本的本地日志，保留旧条目；同步更新 `docs/release-notes.md`。
-3. 运行 `pnpm lint`、`pnpm build`、`pnpm test`。
-4. 提交版本改动，推送到 GitHub，然后推送相同版本标签，例如：
+1. 更新 `docs/release-notes.md` 中的发布说明正文，并在 `electron/const/releaseHistory.ts` 顶部追加本地日志，保留旧条目。CI 会根据标签生成发布说明标题。
+2. 运行 `pnpm lint`、`pnpm build`、`pnpm test`。
+3. 提交并推送改动，然后推送指向该提交的新版本标签。标签格式为 `v主版本.次版本.修订号`，预发布可加 `-beta.1` 等后缀。下面以正式版 `v0.0.2` 为例。
 
    ```sh
    git push origin main
-   git tag -a v0.0.1 -m "TaiM 0.0.1"
-   git push origin v0.0.1
+   git tag -a v0.0.2 -m "TaiM 0.0.2"
+   git push origin v0.0.2
    ```
 
-5. `.github/workflows/release.yml` 在 Windows CI 中执行检查、测试并构建 NSIS 安装包，macOS 和 Linux runner 分别构建 Apple 芯片版 DMG 与 x64 AppImage。Windows 更新元数据仍验证版本与校验值；三个平台全部成功后才发布。
-6. 发布任务先建立草稿，合并三个平台的附件并生成覆盖全部附件的 `SHA256SUMS.txt`，上传成功后公开发布；带预发布后缀的版本会标为 prerelease，不带后缀的正式版本标为 release。无需额外 PAT，使用仓库内置 `GITHUB_TOKEN`，仅发布任务有 `contents: write` 权限。
-7. 工作流支持手动重跑：可选择对应版本标签，或在主分支运行时填写已有的 `release_tag`。重复执行会更新同一 Release 的构建产物；不要修改已安装版本的含义，后续功能改动应增加版本号并使用新标签。
+4. `.github/workflows/release.yml` 从标签读取版本并写入 runner 工作目录的 `package.json`，因此发布无需提交版本号改动。Windows CI 执行检查、测试并构建 NSIS 安装包，macOS 和 Linux runner 分别构建 Apple 芯片版 DMG 与 x64 AppImage。CI 验证 Windows 更新元数据里的版本和校验值，三个平台全部成功后才发布。
+5. 发布任务先建立草稿，合并三个平台的附件并生成覆盖全部附件的 `SHA256SUMS.txt`，上传成功后公开发布。正式版和预发布的标记由标签决定。发布任务通过仓库内置的 `GITHUB_TOKEN` 获得 `contents: write` 权限。
+6. 手动重跑时可选择已有版本标签，也可从主分支运行并填写 `release_tag`。重跑更新该标签对应 Release 的构建产物。后续功能改动使用新版本标签。
 
-`pnpm release:win` 仍仅在本地构建，不上传；发布工作由 CI 统一完成。GitHub provider 使用实际生成的 `latest.yml`，不要手动修改其中的版本、文件名或校验值。Windows 安装版使用此文件自动更新，macOS/Linux 目前没有应用内更新。
+`pnpm release:win` 使用本地 `package.json` 的版本构建 Windows 安装包。GitHub provider 使用实际生成的 `latest.yml`，不要手动修改其中的版本、文件名或校验值。Windows 安装版使用此文件自动更新，macOS/Linux 目前没有应用内更新。
 
 首次公开发布使用应用标识 `io.github.badspider7.taim`，后续版本应保持不变。当前没有代码签名证书，发布为未签名测试版；如后续配置签名，应同时验证签名身份和升级路径。
 

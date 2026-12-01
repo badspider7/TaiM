@@ -14,8 +14,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ inputs.release_tag || github.ref }}
+  group: release-${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
   cancel-in-progress: false
+
+env:
+  RELEASE_REF: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
 
 jobs:
   build:
@@ -23,15 +26,17 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     outputs:
+      tag: ${{ steps.version.outputs.tag }}
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
     env:
       ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.release_tag || github.ref }}
+      - &checkout-release
+          uses: actions/checkout@v4
+          with:
+            ref: ${{ env.RELEASE_REF }}
       - uses: pnpm/action-setup@v4
         with:
           version: 10.33.0
@@ -39,15 +44,20 @@ jobs:
         with:
           node-version: '22'
           cache: pnpm
-      - name: Validate release tag
-        id: version
-        env:
-          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
-        run: |
-          $packageVersion = (Get-Content package.json | ConvertFrom-Json).version
-          if ($env:RELEASE_TAG -ne "v$packageVersion") { throw 'Tag and package version must match. Select a version tag for manual runs.' }
-          "version=$packageVersion" >> $env:GITHUB_OUTPUT
-          "prerelease=$($packageVersion.Contains('-').ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+      - &checkout-tools
+          name: Check out release tooling
+          uses: actions/checkout@v4
+          with:
+            # A manual run can package a tag that predates the preparation script.
+            ref: ${{ github.workflow_sha }}
+            path: release/.ci
+            sparse-checkout: /scripts/prepare-release.mjs
+            sparse-checkout-cone-mode: false
+            persist-credentials: false
+      - &prepare-release
+          name: Set release version from tag
+          id: version
+          run: node release/.ci/scripts/prepare-release.mjs
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts --registry=https://registry.npmjs.org
       - name: Prepare Electron and native modules
@@ -66,7 +76,7 @@ jobs:
         run: pnpm package:extension
       - name: Verify update metadata and generate checksums
         env:
-          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: pnpm verify:release
       - uses: actions/upload-artifact@v4
         with:
@@ -102,9 +112,7 @@ jobs:
       ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.release_tag || github.ref }}
+      - *checkout-release
       - uses: pnpm/action-setup@v4
         with:
           version: 10.33.0
@@ -112,14 +120,8 @@ jobs:
         with:
           node-version: '22'
           cache: pnpm
-      - name: Validate release tag
-        id: version
-        env:
-          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
-        shell: bash
-        run: |
-          node -e "const version = require('./package.json').version; if (process.env.RELEASE_TAG !== 'v' + version) process.exit(1)"
-          echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+      - *checkout-tools
+      - *prepare-release
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts --registry=https://registry.npmjs.org
       - name: Prepare Electron and native modules
@@ -133,11 +135,11 @@ jobs:
       - name: Verify package
         env:
           PLATFORM: ${{ matrix.platform }}
-          RELEASE_VERSION: ${{ inputs.release_tag || github.ref_name }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
         shell: bash
         run: |
           set -euo pipefail
-          version="${RELEASE_VERSION#v}"
+          version="$RELEASE_VERSION"
           if [ "$PLATFORM" = mac ]; then
             test -s "release/$version/TaiM-Mac-$version-Installer.dmg"
           else
@@ -160,13 +162,13 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+      RELEASE_TAG: ${{ needs.build.outputs.tag }}
       RELEASE_VERSION: ${{ needs.build.outputs.version }}
       PRERELEASE: ${{ needs.build.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.release_tag || github.ref }}
+      - *checkout-release
+      - *checkout-tools
+      - *prepare-release
       - uses: actions/download-artifact@v4
         with:
           pattern: '*-release'

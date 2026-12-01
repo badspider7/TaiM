@@ -1,6 +1,15 @@
 // Keep the local history available even when the update server cannot be reached.
 export const releaseHistory = [
   {
+    version: '0.0.2',
+    date: '2026-12-01',
+    title: '修复中文路径下的应用图标',
+    notes: [
+      '修复 Windows 应用安装在中文路径下时无法提取图标的问题，例如英雄联盟客户端和对局程序。',
+      '启动时会为仍可找到的应用补写图标，保留已有使用时长。',
+    ],
+  },
+  {
     version: '0.0.1',
     date: '2026-11-24',
     title: '首个正式版与多平台安装包',

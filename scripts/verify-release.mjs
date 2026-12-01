@@ -21,7 +21,9 @@ for (const name of manifests) {
   assert.equal(manifest.version, version, 'Update version must match package version')
   assert.equal(manifest.path, installerName, 'Update must reference the generated installer')
   assert.equal(manifest.sha512, sha512, 'Installer checksum mismatch')
-  assert.ok(typeof manifest.releaseNotes === 'string' && manifest.releaseNotes.includes(version), 'Versioned release notes are required')
+  assert.ok(typeof manifest.releaseNotes === 'string' && manifest.releaseNotes.trim(), 'Release notes are required')
+  if (process.env.RELEASE_TAG)
+    assert.ok(manifest.releaseNotes.includes(version), 'Versioned release notes are required in CI')
   assert.ok(manifest.files.some(file => file.url === installerName && file.sha512 === sha512 && file.size === installer.length), 'Invalid installer metadata')
 }
 const assets = [installerName, `${installerName}.blockmap`, ...manifests].sort()

@@ -30,7 +30,7 @@
 
 前往 [GitHub Releases](https://github.com/badspider7/TaiM/releases) 下载 Windows x64 的 `TaiM-Windows-版本号-Setup.exe`、macOS Apple 芯片的 `.dmg` 或 Linux x64 的 `.AppImage`。macOS/Linux 构建目前为实验性版本；Linux 前台统计依赖 X11、`xprop` 和 `xwininfo`，不支持 Wayland。Windows 安装包尚未签名，可能提示未知发布者；仅 Windows 安装版支持应用内自动更新。
 
-发布由 [Release CI](https://github.com/badspider7/TaiM/actions/workflows/release.yml) 自动构建：推送与 `package.json` 一致的 `v版本号` 标签，三个平台构建全部通过后才创建 Release，上传安装包、Windows 更新元数据和覆盖所有附件的 SHA256 校验文件。含 beta 等预发布后缀的版本标为预发布，正式版本标为 Release。
+推送 `v版本号` 标签后，[Release CI](https://github.com/badspider7/TaiM/actions/workflows/release.yml) 从标签设置构建版本。三个平台构建全部通过后，CI 发布安装包、Windows 更新元数据和覆盖所有附件的 SHA256 校验文件。含 beta 等预发布后缀的版本标为预发布，正式版本标为 Release。
 
 ## 本地运行
 

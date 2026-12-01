@@ -8,7 +8,9 @@ Status: implemented
 
 ## 决定
 
-发布仍由与 `package.json` 版本一致的 `v` 标签触发。Windows、macOS Apple 芯片和 Linux x64 分别在本机架构的 runner 构建 NSIS、DMG 和 AppImage；三个构建都成功且附件存在后，合并校验文件并公开 Release。工作流也可从主分支手动运行，传入已有 `release_tag` 以重新构建同一标签。版本带预发布后缀时标为 Pre-release，无后缀时标为 Release。当前正式版本为 `0.0.1`。Windows 的 `latest.yml` 和 blockmap 保持原样，继续供应用内更新使用。
+Windows、macOS Apple 芯片和 Linux x64 分别在本机架构的 runner 构建 NSIS、DMG 和 AppImage。三个构建都成功且附件存在后，合并校验文件并公开 Release。发布由 `v` 标签触发，也可从主分支手动传入已有 `release_tag` 重建同一标签。版本带预发布后缀时标为 Pre-release，无后缀时标为 Release。首个正式版本为 `0.0.1`。Windows 的 `latest.yml` 和 blockmap 继续供应用内更新使用。
+
+最初要求标签和仓库中的 `package.json` 版本匹配。该版本来源已由[发布版本从标签注入](2026-12-01-release-version-from-tag.md)替代。
 
 ## 考虑过的替代方案
 
@@ -24,7 +26,7 @@ Status: implemented
 
 - [release.yml](../../../.github/workflows/release.yml) 构建三个平台、核对附件、生成统一 SHA256 文件并依据版本类型发布。
 - [rebuild.js](../../../rebuild.js) 在所有平台重建 SQLite，仅在 Windows 准备 get-windows 的 Windows 二进制。
-- [package.json](../../../package.json)、[releaseHistory.ts](../../../electron/const/releaseHistory.ts) 设置稳定版本及离线更新说明。
+- [package.json](../../../package.json) 提供本地构建版本，[releaseHistory.ts](../../../electron/const/releaseHistory.ts) 提供离线更新说明。
 - [index.ts](../../../electron/update/index.ts) 对 macOS/Linux 安装包说明需手动更新。
 - [README.md](../../../README.md)、[release-notes.md](../../../docs/release-notes.md)、[updates.md](../../../docs/updates.md) 说明安装包、版本规则及平台限制。
 
