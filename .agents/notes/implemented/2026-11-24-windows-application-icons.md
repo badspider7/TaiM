@@ -34,9 +34,11 @@ Node 和 PowerShell 显式使用 UTF-8 通过标准输入传递完整路径。�
 
 原提取实现通过 `pnpm lint`、`pnpm typecheck`、`pnpm build` 和 `pnpm test`，并在本机验证了 Emdash.exe 的内嵌图标、SearchHost.exe 的包图标，以及不含图标的 codex.exe。中文路径回归测试在原提取器上失败，修复后通过。修复时使用本机真实的 `LeagueClientUx.exe` 和 `League of Legends.exe` 在临时数据库中验证，两条已有记录都补写了 32 × 32 图标，累计时长保持原值。未验证其他 Windows 版本的全部包清单格式。
 
+变基后使用 CI 指定的 pnpm 10.33.0 通过 `lint`、`build` 和 `test`。其中 40 项集成测试包含中文路径图标回填，另有 1 项主进程冒烟测试。
+
 ## 提交追踪
 
 - 原提取实现：`4f6cb702a927db08b8427fde9f255c60cc98a610`。
-- 中文路径修复未提交，基准 `HEAD`：`6a031652629ee29dc71cc597f15aa07dd48c0bdd`。
+- 中文路径修复：`73bfc36aba845f541777f04fc5acb34dc772811f`。
 
 相关的[概览时长与排行记录](2026-11-19-readable-usage-metrics.md)及[桌面主题与共享应用行记录](2026-11-19-desktop-layout-and-theme.md)仍有效；本决定只调整图标数据的来源。
