@@ -36,4 +36,5 @@ Release CI 将选定的 Git 标签作为版本来源。Windows、macOS 和 Linux
 
 ## 提交追踪
 
-- 工作区已实现，未提交。基准 `HEAD` 为 `924b22d6f0da17f39b8a6b1174d5f60fadc359ad`。
+- 实现提交：`2c83718c6e199b2f45a5a7c5f3bf4cd9529f512e`。
+- 基准 `HEAD`：`924b22d6f0da17f39b8a6b1174d5f60fadc359ad`。
