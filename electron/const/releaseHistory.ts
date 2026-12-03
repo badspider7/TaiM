@@ -1,6 +1,15 @@
 // Keep the local history available even when the update server cannot be reached.
 export const releaseHistory = [
   {
+    version: '0.0.4',
+    date: '2026-12-03',
+    title: '改进应用归类',
+    notes: [
+      '分类页默认只显示待归类应用，归类成功后立即移出。可在“已归类”或左侧分类中查看和调整。',
+      '应用列表更紧凑，可独立滚动，搜索和批量操作固定在列表上方。',
+    ],
+  },
+  {
     version: '0.0.3',
     date: '2026-12-02',
     title: '修复 Windows 安装版启动报错',

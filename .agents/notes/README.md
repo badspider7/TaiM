@@ -60,6 +60,7 @@
 
 ## 已实施记录
 
+- [分类页默认显示待归类应用](implemented/2026-12-03-category-inbox.md)
 - [发布版本从标签注入](implemented/2026-12-01-release-version-from-tag.md)
 - [三平台安装包与正式版发布](implemented/2026-11-24-three-platform-stable-release.md)
 - [Windows 后台下载与确认安装](implemented/2026-11-19-background-update-download.md)
