@@ -60,6 +60,9 @@
 
 ## 已实施记录
 
+- [MCP 以本机只读子进程运行](implemented/2026-12-07-mcp-local-process.md)
+- [MCP 查询的日期、时长和数据范围](implemented/2026-12-07-mcp-usage-aggregation.md)
+
 - [分类页默认显示待归类应用](implemented/2026-12-03-category-inbox.md)
 - [发布版本从标签注入](implemented/2026-12-01-release-version-from-tag.md)
 - [三平台安装包与正式版发布](implemented/2026-11-24-three-platform-stable-release.md)
