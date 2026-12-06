@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { defineConfig } from 'vite'
+import { build } from 'esbuild'
 import vue from '@vitejs/plugin-vue'
 import electron from 'vite-plugin-electron/simple'
 
@@ -31,6 +32,20 @@ export default defineConfig(({ command }) => {
     },
     plugins: [
       vue(),
+      {
+        name: 'taim-mcp',
+        async buildStart() {
+          await build({
+            entryPoints: ['electron/mcp/server.ts'],
+            outfile: 'dist-electron/mcp/server.cjs',
+            bundle: true,
+            platform: 'node',
+            target: 'node20',
+            external: ['better-sqlite3'],
+            minify: isBuild,
+          })
+        },
+      },
       electron({
         main: {
           // Shortcut of `build.lib.entry`

@@ -24,7 +24,7 @@
    git push origin v0.0.2
    ```
 
-4. `.github/workflows/release.yml` 从标签读取版本并写入 runner 工作目录的 `package.json`，因此发布无需提交版本号改动。Windows CI 执行检查、测试并构建 NSIS 安装包，macOS 和 Linux runner 分别构建 Apple 芯片版 DMG 与 x64 AppImage。CI 验证 Windows 更新元数据里的版本和校验值，三个平台全部成功后才发布。
+4. `.github/workflows/release.yml` 从标签读取版本并写入 runner 工作目录的 `package.json`，因此发布无需提交版本号改动。Windows CI 构建 NSIS 安装包并检查成品启动、MCP 查询和更新元数据。macOS 和 Linux runner 分别构建 Apple 芯片版 DMG 与 x64 AppImage。三个平台全部成功后才发布。
 5. 发布任务先建立草稿，合并三个平台的附件并生成覆盖全部附件的 `SHA256SUMS.txt`，上传成功后公开发布。正式版和预发布的标记由标签决定。发布任务通过仓库内置的 `GITHUB_TOKEN` 获得 `contents: write` 权限。
 6. 手动重跑时可选择已有版本标签，也可从主分支运行并填写 `release_tag`。重跑更新该标签对应 Release 的构建产物。后续功能改动使用新版本标签。
 

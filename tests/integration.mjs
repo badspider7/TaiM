@@ -423,6 +423,8 @@ async function run() {
       await waitText('记住窗口大小')
       await js('[...document.querySelectorAll(\'button\')].find(b => b.textContent.trim() === \'数据\').click()')
       await waitText('导出 JSON 备份')
+      await waitText('复制 Codex 配置')
+      await waitText('复制 JSON 配置')
       await pause(100)
       await fs.writeFile(path.join(temporary, 'settings.png'), (await win.webContents.capturePage()).toPNG())
     })

@@ -176,10 +176,10 @@ export async function testWebsites(test, { temporary, win, invoke, js, waitText 
   }
   await test('Native tracker gates website timing on idle, sleep and ignored applications', async () => {
     await browserTracking.setEnabled(true, 0)
-    let clock = Date.now()
     let idle = 0
     const info = { title: 'Native fixture - Google Chrome', owner: { name: 'Chrome', path: 'C:\\Apps\\chrome.exe' } }
     browserTracking.accept({ ...sample, client: 'native-test', sequence: 0, url: 'https://native.test/', title: 'Native fixture' })
+    let clock = Date.now()
     const native = new TimeTracker(async () => info, () => idle, () => clock)
     try {
       native.start()

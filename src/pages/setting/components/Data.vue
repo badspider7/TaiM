@@ -21,6 +21,18 @@ async function run(channel: string, format?: string) {
   catch (e) { error.value = `操作失败：${String(e)}` }
   finally { busy.value = false }
 }
+
+async function copyMcpConfig(format: 'codex' | 'json') {
+  busy.value = true
+  message.value = ''
+  error.value = ''
+  try {
+    await window.ipcRenderer.invoke('mcp:copy-config', format)
+    message.value = '已复制 MCP 配置，请粘贴到 Agent 的 MCP 配置文件。'
+  }
+  catch (e) { error.value = `复制失败：${String(e)}` }
+  finally { busy.value = false }
+}
 </script>
 
 <template>
@@ -40,6 +52,20 @@ async function run(channel: string, format?: string) {
       <p class="text-sm text-muted-foreground">
         备份范围为统计记录与分类。主题、忽略规则和浏览器配对码各自保存在本机设置中。
       </p>
+    </section>
+    <section class="surface settings-card">
+      <h2>Agent 连接（MCP）</h2>
+      <p class="text-sm text-muted-foreground my-4">
+        允许你配置的本机 Agent 查询应用、分类和网站域名的统计。连接可访问历史记录，请将配置添加到你信任的客户端。
+      </p>
+      <div class="toolbar">
+        <Button size="sm" variant="outline" :disabled="busy" @click="copyMcpConfig('codex')">
+          复制 Codex 配置
+        </Button>
+        <Button size="sm" variant="outline" :disabled="busy" @click="copyMcpConfig('json')">
+          复制 JSON 配置
+        </Button>
+      </div>
     </section>
     <section class="surface settings-card">
       <h2>

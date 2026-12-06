@@ -76,6 +76,9 @@ jobs:
         run: pnpm exec electron-builder --win --publish never
       - name: Smoke test packaged Windows app
         run: ./release/.ci/scripts/test-packaged-windows.ps1 "release/${{ steps.version.outputs.version }}/win-unpacked/TaiM.exe"
+      - name: Verify packaged Windows MCP
+        if: ${{ hashFiles('tests/mcp.mjs') != '' }}
+        run: node tests/mcp.mjs "release/${{ steps.version.outputs.version }}/win-unpacked/TaiM.exe"
       - name: Package public browser extension
         run: pnpm package:extension
       - name: Verify update metadata and generate checksums

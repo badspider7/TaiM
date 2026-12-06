@@ -9,6 +9,7 @@ import { cache } from '../utils/activeAppCache'
 import { excludeSelfHistory } from '../db/excludeSelf'
 import { refreshApplicationIcons } from '../utils/appIcons'
 import { browserTracking } from '../browser/tracking'
+import { setupMcpConfig } from '../mcp/config'
 
 export function flushUsage() {
   tracker.checkpoint()
@@ -16,6 +17,7 @@ export function flushUsage() {
 }
 
 export function setupSettings(win: BrowserWindow) {
+  setupMcpConfig()
   const db = getDB()
   ipcMain.handle('settings:get', () => ({ config: getConfig(), autoLaunchAvailable: app.isPackaged && process.platform === 'win32',
   }))

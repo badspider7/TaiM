@@ -14,11 +14,16 @@ export function getDB() {
   if (db) {
     return db
   }
-  return IS_DEV ? getSqlite3('sqlite3.db') : getSqlite3()
+  return getSqlite3(getDatabasePath())
 }
 
-function getSqlite3(filename = path.join(app.getPath('userData'), 'better-sqlite3.sqlite3')): Database.Database {
-  filename = process.env.TAIM_DATA_DIR ? path.join(process.env.TAIM_DATA_DIR, 'test.sqlite3') : filename
+export function getDatabasePath() {
+  if (process.env.TAIM_DATA_DIR)
+    return path.resolve(process.env.TAIM_DATA_DIR, 'test.sqlite3')
+  return IS_DEV ? path.resolve('sqlite3.db') : path.join(app.getPath('userData'), 'better-sqlite3.sqlite3')
+}
+
+function getSqlite3(filename: string): Database.Database {
   db = new Database(filename, {
     // https://github.com/WiseLibs/better-sqlite3/blob/v8.5.2/lib/database.js#L36
     // https://github.com/WiseLibs/better-sqlite3/blob/v8.5.2/lib/database.js#L50

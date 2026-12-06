@@ -28,6 +28,7 @@ const invokes = new Set([
   'data:export',
   'data:import',
   'data:folder',
+  'mcp:copy-config',
   'app:version',
   'updater:get',
   'updater:check',

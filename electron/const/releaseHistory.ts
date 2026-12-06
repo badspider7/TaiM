@@ -1,6 +1,16 @@
 // Keep the local history available even when the update server cannot be reached.
 export const releaseHistory = [
   {
+    version: '0.0.5',
+    date: '2026-12-07',
+    title: '让 Agent 查询 TaiM 统计',
+    notes: [
+      '新增本机只读 MCP，可查询每日活动摘要和应用排行。',
+      '支持分类排行、网站域名排行、小时活动分布和日期区间对比。',
+      '在“设置 → 数据”可复制 Codex 或 JSON 连接配置。',
+    ],
+  },
+  {
     version: '0.0.4',
     date: '2026-12-03',
     title: '改进应用归类',
