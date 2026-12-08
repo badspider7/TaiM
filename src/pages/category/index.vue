@@ -362,7 +362,8 @@ function cancelEdit() {
 .list-toolbar, .batch-toolbar { flex-wrap: wrap; }
 .list-toolbar .search-field { flex-basis: 130px; max-width: none; }
 .batch-toolbar { justify-content: space-between; margin-top: 10px; padding: 8px; border-radius: var(--radius); background: hsl(var(--accent)); }
-.app-list { max-height: clamp(12rem, calc(100dvh - 21rem), 36rem); margin-top: 12px; padding: 2px; border-top: 1px solid hsl(var(--border)); }
+/* Each dropdown renders an absolutely positioned hidden native select. Keep it inside the list's clipping area. */
+.app-list { position: relative; max-height: clamp(12rem, calc(100dvh - 21rem), 36rem); margin-top: 12px; padding: 2px; border-top: 1px solid hsl(var(--border)); }
 .app-choice { display: flex; align-items: center; gap: 6px; padding: 6px 4px; border-bottom: 1px solid hsl(var(--border)); }
 .app-choice:last-child { border-bottom: 0; }
 .app-choice[draggable=true] > svg { cursor: grab; }

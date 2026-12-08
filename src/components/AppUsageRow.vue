@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import type { AppData } from '@@/type/types'
+import AppIcon from '@/components/AppIcon.vue'
 import { Progress } from '@/components/ui/progress'
 import { Time } from '@/utils/timerEvent'
 
 const props = defineProps<{ app: AppData, maxTime: number }>()
-const failedIcon = ref<string>()
 const name = computed(() => props.app.alias || props.app.name)
 const usagePercent = computed(() => props.maxTime > 0
   ? Math.max(0, Math.min(100, props.app.totalTime / props.maxTime * 100))
@@ -14,10 +14,7 @@ const usagePercent = computed(() => props.maxTime > 0
 
 <template>
   <RouterLink class="usage-app-row" :to="{ path: '/detail', query: { app: String(app.id) } }">
-    <span class="usage-app-icon" aria-hidden="true">
-      <img v-if="app.iconFile && failedIcon !== app.iconFile" :src="app.iconFile" alt="" class="size-6" @error="failedIcon = app.iconFile">
-      <span v-else>{{ name.slice(0, 1) }}</span>
-    </span>
+    <AppIcon :icon="app.iconFile" :name="name" class="usage-app-icon h-[50px]" />
     <div class="grid min-w-0 gap-1.5">
       <span class="truncate" :title="name">{{ name }}</span>
       <Progress :model-value="usagePercent" class="usage-app-progress h-2" aria-hidden="true" />
@@ -36,16 +33,6 @@ const usagePercent = computed(() => props.maxTime > 0
   padding: 4px 8px 4px 4px;
   border-radius: var(--radius);
   color: hsl(var(--foreground));
-}
-
-.usage-app-icon {
-  display: grid;
-  height: 50px;
-  place-items: center;
-  border: 1px solid hsl(var(--border));
-  border-radius: calc(var(--radius) - 2px);
-  background-color: hsl(var(--card));
-  color: hsl(var(--card-foreground));
 }
 
 .usage-app-progress :deep(.bg-primary) {

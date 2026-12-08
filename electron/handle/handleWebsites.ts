@@ -3,6 +3,8 @@ import { type BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron'
 import { browserTracking } from '../browser/tracking'
 import { getDB } from '../db/better-sqlite3'
 import { csvCell } from '../db/backup'
+import type { WebsiteReport, WebsiteRow } from '../type/types'
+import { usagePeriod } from '../utils/usagePeriods'
 import { flushUsage } from './handleSettings'
 
 function bounds(start: unknown, end: unknown) {
@@ -41,9 +43,9 @@ export function setupWebsites(win: BrowserWindow) {
       throw new Error(error)
     return folder
   })
-  ipcMain.handle('websites:range', (_event, start, end, group) => {
+  function report(start: string, end: string, group: unknown, includeTimeline: boolean): WebsiteReport {
     const range = bounds(start, end)
-    if (!['url', 'domain'].includes(group))
+    if (group !== 'url' && group !== 'domain')
       throw new Error('分组方式无效')
     flushUsage()
     const pages = `WITH pages AS (
@@ -58,8 +60,22 @@ export function setupWebsites(win: BrowserWindow) {
           (SELECT title FROM pages representative WHERE representative.browser = p.browser AND representative.domain = p.domain
             ORDER BY representative.time DESC, representative.url LIMIT 1) AS title
         FROM pages p GROUP BY p.browser, p.domain ORDER BY time DESC, p.domain`
-    return getDB().prepare(`${pages} ${query}`).all({ start: range[0], end: range[1] })
-  })
+    const db = getDB()
+    return db.transaction(() => {
+      const params = { start: range[0], end: range[1] }
+      const rows = db.prepare<typeof params, WebsiteRow>(`${pages} ${query}`).all(params)
+      const timeline = includeTimeline && rows.length
+        ? db.prepare<object, WebsiteReport['timeline'][number]>(`
+          SELECT browser, ${group} AS site, substr(hoursTime, 1, @keyLength) AS period, SUM(time) AS time
+          FROM WebsiteHours WHERE hoursTime BETWEEN @start AND @end
+          GROUP BY browser, site, period
+        `).all({ ...params, keyLength: usagePeriod(start, end).keyLength })
+        : []
+      return { rows, timeline }
+    })()
+  }
+  ipcMain.handle('websites:range', (_event, start, end, group) => report(start, end, group, false).rows)
+  ipcMain.handle('websites:report', (_event, start, end, group) => report(start, end, group, true))
   ipcMain.handle('websites:export', async (_event, start, end) => {
     const range = bounds(start, end)
     const result = await dialog.showSaveDialog(win, { defaultPath: `TaiM-websites-${start}-${end}.csv`, filters: [{ name: 'CSV', extensions: ['csv'] }] })

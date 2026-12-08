@@ -14,7 +14,7 @@ const activeMenuName = computed(() => route.name === 'website-help' ? 'websites'
       <li v-for="item in sideBarList" :key="item.path">
         <router-link :to="item.path" class="sidebar-link" :class="{ 'is-active': activeMenuName === item.name }">
           <svg-icon :name="item.icon" class="sidebar-icon" aria-hidden="true" />
-          <span class="sidebar-title">{{ item.name === 'detail' ? '应用' : item.title }}</span>
+          <span class="sidebar-title">{{ item.title }}</span>
         </router-link>
       </li>
     </ul>

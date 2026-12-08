@@ -21,7 +21,7 @@ export const DEFAULT_DISPLAY_SIDEBAR: sidebarItem[] = [
     path: '/statistics',
   },
   {
-    title: '详细',
+    title: '详情',
     name: 'detail',
     icon: 'detail',
     path: '/detail',

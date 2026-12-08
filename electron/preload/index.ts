@@ -7,6 +7,7 @@ const invokes = new Set([
   'websites:extension',
   'websites:pair',
   'websites:range',
+  'websites:report',
   'websites:export',
   'websites:clear',
   'titleBarControl:minimize',

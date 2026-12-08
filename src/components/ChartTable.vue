@@ -17,6 +17,7 @@ const props = defineProps<{
   currentAppInfo: AppData[]
   lastAppInfo: DailyLogModels[]
   selectedDate: any
+  comparisonLabel?: string
 }>()
 
 const store = useActiveTab()
@@ -37,26 +38,34 @@ function applyChartTheme() {
     return
   const styles = getComputedStyle(chartElement.value)
   const color = (token: string, opacity = 1) => `hsla(${styles.getPropertyValue(token).trim().split(/\s+/).join(', ')}, ${opacity})`
-  const guides = Array.isArray(lastOptions.series) ? lastOptions.series[0]?.markLine?.data ?? [] : []
+  const series = Array.isArray(lastOptions.series) ? lastOptions.series[0] : undefined
+  const plotTheme = series?.type === 'line'
+    ? {
+        color: [color('--primary'), color('--comparison-line')],
+        legend: { textStyle: { color: color('--foreground') } },
+      }
+    : {
+        series: [{
+          itemStyle: { color: color('--primary', 0.74), borderRadius: [3, 3, 0, 0] },
+          markLine: {
+            data: (series?.markLine?.data ?? []).map((guide: { type?: string, label?: object, lineStyle?: object }) => ({
+              ...guide,
+              label: { ...guide.label, color: color(guide.type === 'average' ? '--danger-text' : '--muted-foreground') },
+              lineStyle: { ...guide.lineStyle, color: color(guide.type === 'average' ? '--primary' : '--muted-foreground', 0.55) },
+            })),
+          },
+        }],
+      }
   chart.value.setOption({
-    xAxis: [{ axisLabel: { color: color('--muted-foreground') } }],
-    yAxis: [{ axisLabel: { color: color('--muted-foreground') } }],
+    ...plotTheme,
+    xAxis: [{ axisLabel: { color: color('--muted-foreground') }, axisLine: { lineStyle: { color: color('--border') } } }],
+    yAxis: [{ axisLabel: { color: color('--muted-foreground') }, splitLine: { lineStyle: { color: color('--border') } } }],
     tooltip: {
       backgroundColor: color('--popover'),
       borderColor: color('--border'),
       textStyle: { color: color('--popover-foreground') },
       axisPointer: { shadowStyle: { color: color('--primary', 0.10) } },
     },
-    series: [{
-      itemStyle: { color: color('--primary', 0.74), borderRadius: [3, 3, 0, 0] },
-      markLine: {
-        data: guides.map((guide: { type?: string, label?: object, lineStyle?: object }) => ({
-          ...guide,
-          label: { ...guide.label, color: color(guide.type === 'average' ? '--danger-text' : '--muted-foreground') },
-          lineStyle: { ...guide.lineStyle, color: color(guide.type === 'average' ? '--primary' : '--muted-foreground', 0.55) },
-        })),
-      },
-    }],
   })
 }
 
@@ -70,7 +79,7 @@ function initChart(options: echarts.EChartsCoreOption) {
     value: String(index),
     label: store.activeTab === ACTIVE_TAB_TYPE.DAY ? `${String(label).padStart(2, '0')}:00` : String(label),
   }))
-  chart.value.setOption(options)
+  chart.value.setOption(options, { notMerge: true })
   applyChartTheme()
   chart.value.resize()
   clearSelection()
@@ -243,9 +252,12 @@ defineExpose({
       <h2 class="section-title">
         使用趋势
       </h2>
-      <AppSelect v-if="periods.length" :model-value="activeIndex === null ? '' : String(activeIndex)" :options="periods" label="选择时段查看应用明细" placeholder="查看时段明细" @update:model-value="selectPeriod" />
+      <div class="flex flex-wrap items-center gap-2">
+        <slot name="trend-controls" />
+        <AppSelect v-if="periods.length" :model-value="activeIndex === null ? '' : String(activeIndex)" :options="periods" label="选择时段查看应用明细" :placeholder="comparisonLabel ? '查看当日明细' : '查看时段明细'" @update:model-value="selectPeriod" />
+      </div>
     </div>
-    <div ref="chartElement" class="chart-element" />
+    <div ref="chartElement" class="chart-element" role="img" :aria-label="comparisonLabel || '使用时长趋势'" />
   </section>
   <div class="surface mt-4 p-4">
     <button v-if="isShowAppDetailPage" class="action-button" @click="clearSelection">
@@ -264,8 +276,12 @@ defineExpose({
 
 <style lang="scss" scoped>
 .chart-element{
+  --comparison-line: 216 74% 42%;
   width: 100%;
   height: clamp(230px, 34vh, 320px);
   margin-top: 10px;
+}
+:global(.dark .chart-element) {
+  --comparison-line: 212 87% 70%;
 }
 </style>

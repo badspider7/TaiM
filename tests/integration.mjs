@@ -344,7 +344,51 @@ async function run() {
       await waitText('Queue fixture 29')
       const pendingCount = (await invoke('getAppInfo')).filter(app => app.categoryId === 0).length
       assert.equal(await js('document.querySelectorAll(\'.app-choice\').length'), pendingCount)
-      assert.equal(await js('(() => { const list = document.querySelector(\'.app-list\'); return list.scrollHeight > list.clientHeight })()'), true)
+      const target = await js(`(() => {
+        const list = document.querySelector('.app-list');
+        const { x, y, width, height } = list.getBoundingClientRect();
+        return { x: x + width / 2, y: y + height / 2, maxScroll: list.scrollHeight - list.clientHeight };
+      })()`)
+      assert.ok(target.maxScroll > 0)
+      const settled = 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
+      const debuggerClient = win.webContents.debugger
+      debuggerClient.attach('1.3')
+      try {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          await debuggerClient.sendCommand('Input.dispatchMouseEvent', {
+            type: 'mouseWheel',
+            x: target.x,
+            y: target.y,
+            deltaX: 0,
+            deltaY: target.maxScroll * 2,
+          })
+          await js(settled)
+        }
+      }
+      finally {
+        debuggerClient.detach()
+      }
+      const layout = await js(`(() => {
+        const list = document.querySelector('.app-list');
+        const root = document.scrollingElement;
+        const main = document.querySelector('main');
+        return {
+          overflowX: root.scrollWidth - root.clientWidth,
+          overflowY: root.scrollHeight - root.clientHeight,
+          rootTop: root.scrollTop,
+          mainTop: main.scrollTop,
+          titleBarTop: document.querySelector('.header-wrapper').getBoundingClientRect().top,
+          listTop: list.scrollTop,
+          gapAfterLastRow: list.getBoundingClientRect().bottom - list.lastElementChild.getBoundingClientRect().bottom,
+        };
+      })()`)
+      assert.equal(layout.overflowX + layout.overflowY, 0)
+      assert.equal(layout.rootTop, 0)
+      assert.equal(layout.mainTop, 0)
+      assert.equal(layout.titleBarTop, 0)
+      assert.ok(Math.abs(layout.listTop - target.maxScroll) <= 1, JSON.stringify({ target, layout }))
+      assert.ok(layout.gapAfterLastRow >= -1 && layout.gapAfterLastRow <= 4, JSON.stringify(layout))
+      await js('document.querySelector(\'.app-list\').scrollTop = 0')
       await clickButton('全选结果')
       await waitText(`已选 ${pendingCount} 个应用`)
       await clickButton('清空选择')
@@ -367,6 +411,42 @@ async function run() {
       await invoke('categories:delete', category.id)
       assert.equal((await invoke('getAppInfo'))[0].categoryId, 0)
       db.prepare('DELETE FROM AppModels WHERE id = ?').run(secondId)
+    })
+    await test('Details navigation and app icons show a cached image or the app initial', async () => {
+      const { getApplicationIcon } = await import('../electron/utils/appIcons.ts')
+      const editor = db.prepare('SELECT id, iconFile FROM AppModels WHERE name = ?').get(record.name)
+      const updateIcon = db.prepare('UPDATE AppModels SET iconFile = ? WHERE id = ?')
+      const cachedIcon = await getApplicationIcon(process.execPath)
+      assert.ok(cachedIcon)
+      const appButton = 'Array.from(document.querySelectorAll("main .data-table tbody button")).find(button => button.lastElementChild.textContent === "代码编辑器")'
+      try {
+        updateIcon.run('', editor.id)
+        await js('location.hash = \'#/detail\'')
+        await waitText('代码编辑器')
+        assert.equal(await js('document.querySelector(\'nav a[href="#/detail"]\').textContent.trim()'), '详情')
+        assert.equal(await js(`(${appButton}).querySelector('.app-icon').textContent.trim()`), '代')
+        assert.equal(await js('Array.from(document.querySelectorAll("main .data-table tbody tr")).every(row => row.querySelector(".app-icon"))'), true)
+        updateIcon.run(cachedIcon, editor.id)
+        await js('[...document.querySelectorAll(\'button\')].find(button => button.textContent.trim() === \'查询 / 刷新\').click()')
+        const editorImage = `(${appButton})?.querySelector('.app-icon img')`
+        for (let i = 0; i < 60 && !await js(`!!${editorImage}`); i++)
+          await pause(25)
+        assert.ok(await js(`(async () => {
+          const image = ${editorImage};
+          await image.decode();
+          return image.naturalWidth > 0;
+        })()`))
+        await fs.writeFile(path.join(temporary, 'app-details-icons.png'), (await win.webContents.capturePage()).toPNG())
+        await js(`${editorImage}.dispatchEvent(new Event('error'))`)
+        assert.equal(await js(`(${appButton}).querySelector('.app-icon').textContent.trim()`), '代')
+        await js(`(${appButton}).click()`)
+        await waitText('查看全部应用')
+        assert.equal(await js('!!document.querySelector(\'main h2 .app-icon img\')'), true)
+        await js('[...document.querySelectorAll(\'button\')].find(button => button.textContent.trim() === \'查看全部应用\').click()')
+      }
+      finally {
+        updateIcon.run(editor.iconFile, editor.id)
+      }
     })
     await test('Detail, statistics and data settings routes render without runtime errors', async () => {
       await js('location.hash = \'#/detail\'')
@@ -427,6 +507,67 @@ async function run() {
       await waitText('复制 JSON 配置')
       await pause(100)
       await fs.writeFile(path.join(temporary, 'settings.png'), (await win.webContents.capturePage()).toPNG())
+    })
+    await test('Daily statistics compare matching hours and keep drilldown on the selected date', async () => {
+      const { getDayComparisonOptions } = await import('../src/pages/statistic/components/chartOptions.ts')
+      const { formatDate } = await import('../src/utils/timerEvent.ts')
+      const { chooseSelect } = await import('./ui-select.mjs')
+      const options = getDayComparisonOptions([0, 1], { name: '今天', seconds: [45, null] }, { name: '昨天', seconds: [90, 120] })
+      assert.deepEqual(options.series.map(series => [series.type, series.data]), [['line', [45, null]], ['line', [90, 120]]])
+      assert.equal(options.tooltip.formatter([{ dataIndex: 0 }]), '00:00 – 01:00\n今天  45秒\n昨天  1分钟30秒')
+      assert.ok(options.tooltip.formatter([{ dataIndex: 1 }]).includes('今天  尚未到该时段'))
+
+      const now = new Date()
+      const yesterday = new Date(now)
+      yesterday.setDate(now.getDate() - 1)
+      const before = new Date(yesterday)
+      before.setDate(yesterday.getDate() - 1)
+      const todayKey = formatDate(now).slice(0, 10)
+      const yesterdayKey = formatDate(yesterday).slice(0, 10)
+      const beforeKey = formatDate(before).slice(0, 10)
+      const hour = `${String(Math.max(0, now.getHours() - 1)).padStart(2, '0')}:00`
+      const previousPeak = hour === '17:00' ? '19:00' : '17:00'
+      const model = db.prepare('SELECT id FROM AppModels WHERE name = ?').get(record.name)
+      const insert = db.prepare('INSERT INTO HoursLogModels(hoursTime, time, appModelId) VALUES (?, ?, ?)')
+      const ids = [
+        insert.run(`${todayKey} ${hour}:00`, 75, model.id).lastInsertRowid,
+        insert.run(`${yesterdayKey} ${hour}:00`, 125, model.id).lastInsertRowid,
+        insert.run(`${yesterdayKey} ${previousPeak}:00`, 195, model.id).lastInsertRowid,
+      ]
+      try {
+        await js('location.hash = \'#/statistics\'')
+        await waitText('查看时段明细')
+        await js('[...document.querySelectorAll(\'button\')].find(button => button.textContent.trim() === \'今天 vs 昨天\').click()')
+        await waitText('查看当日明细')
+        const chartLabel = () => js('document.querySelector(\'.chart-element\').getAttribute(\'aria-label\')')
+        assert.equal(await chartLabel(), `今天 · ${todayKey}与昨天 · ${yesterdayKey}的每小时用时对比`)
+        const lineColor = () => js('getComputedStyle(document.querySelector(\'.chart-element\')).getPropertyValue(\'--comparison-line\').trim()')
+        assert.equal(await lineColor(), '212 87% 70%')
+        await js('document.documentElement.classList.remove(\'dark\')')
+        assert.equal(await lineColor(), '216 74% 42%')
+        await js('document.documentElement.classList.add(\'dark\')')
+        await pause(450)
+        await fs.writeFile(path.join(temporary, 'statistics-day-comparison.png'), (await win.webContents.capturePage()).toPNG())
+        await chooseSelect(js, '选择时段查看应用明细', hour)
+        await waitText('使用时间1分钟15秒')
+        await js('document.querySelector(\'button[aria-label^="选择统计日期"]\').click()')
+        await js(`(() => {
+          const selector = '[data-radix-vue-calendar-cell-trigger][data-value="${yesterdayKey}"]:not([data-disabled])';
+          if (!document.querySelector(selector))
+            document.querySelector('button[aria-label="Previous page"]').click();
+        })()`)
+        await js(`document.querySelector('[data-radix-vue-calendar-cell-trigger][data-value="${yesterdayKey}"]:not([data-disabled])').click()`)
+        await waitText('与前一天对比')
+        assert.equal(await chartLabel(), `${yesterdayKey}与${beforeKey}的每小时用时对比`)
+        await js('[...document.querySelectorAll(\'button\')].find(button => button.textContent.trim() === \'单日\').click()')
+        await waitText('查看时段明细')
+        assert.equal(await chartLabel(), '使用时长趋势')
+      }
+      finally {
+        const remove = db.prepare('DELETE FROM HoursLogModels WHERE id = ?')
+        for (const id of ids)
+          remove.run(id)
+      }
     })
     await test('Main pages fit a narrow window while keeping their navigation and filters visible', async () => {
       const [width, height] = win.getSize()

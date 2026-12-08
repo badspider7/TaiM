@@ -108,6 +108,35 @@ export function getDayOptions(xAxisData: number[], yAxisData: number[], secondAr
   return option
 }
 
+export function getDayComparisonOptions(hours: number[], current: { name: string, seconds: (number | null)[] }, previous: { name: string, seconds: number[] }) {
+  const hourLabel = (hour: number) => `${String(hour).padStart(2, '0')}:00`
+  return {
+    legend: { left: 12, top: 0, selectedMode: false, data: [current.name, previous.name] },
+    grid: { left: 12, right: 20, top: 44, bottom: 12, containLabel: true },
+    tooltip: {
+      trigger: 'axis',
+      renderMode: 'richText',
+      formatter: (items: { dataIndex: number }[]) => {
+        const index = items[0]?.dataIndex
+        if (index === undefined)
+          return ''
+        const value = current.seconds[index]
+        return [
+          `${hourLabel(hours[index])} – ${hourLabel(hours[index] + 1)}`,
+          `${current.name}  ${value === null ? '尚未到该时段' : Time.toString(value)}`,
+          `${previous.name}  ${Time.toString(previous.seconds[index])}`,
+        ].join('\n')
+      },
+    },
+    xAxis: [{ type: 'category', data: hours, boundaryGap: false, axisLabel: { formatter: hourLabel, hideOverlap: true } }],
+    yAxis: [{ type: 'value', min: 0, minInterval: 1, axisLabel: { formatter: (seconds: number) => Time.toString(seconds) } }],
+    series: [
+      { type: 'line', name: current.name, data: current.seconds, lineStyle: { width: 3 }, symbol: 'circle', symbolSize: 5 },
+      { type: 'line', name: previous.name, data: previous.seconds, lineStyle: { type: 'dashed', width: 2 }, symbol: 'diamond', symbolSize: 6, showSymbol: false },
+    ],
+  }
+}
+
 export function getWeekOptions(xAxisData: string[], yAxisData: string[], secondArr: Record<string, number>) {
   const maxValue = Math.max(...yAxisData.map(item => Number(item)))
   const option = {

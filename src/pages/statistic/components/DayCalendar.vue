@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { Ref } from 'vue'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import {
   DateFormatter,
   type DateValue,
   getLocalTimeZone,
+  toCalendarDate,
   today,
 } from '@internationalized/date'
 import type { CalendarRootProps } from 'radix-vue'
@@ -17,9 +17,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils'
 import getUsageTimeApi from '@/api/getUsageTime'
 import { useAppDetail } from '@/hooks/useAppDetail'
-import { formatDate } from '@/utils/timerEvent'
 import ChartTable from '@/components/ChartTable.vue'
-import { getDayOptions } from '@/pages/statistic/components/chartOptions'
+import { getDayComparisonOptions, getDayOptions } from '@/pages/statistic/components/chartOptions'
 
 defineOptions({
   name: 'DayCalendar',
@@ -29,21 +28,36 @@ const df = new DateFormatter('zh-CN', {
   dateStyle: 'long',
 })
 
-const selectedDate = ref<DateValue>()
+const timeZone = getLocalTimeZone()
+const selectedDate = shallowRef<DateValue>()
 const chartTableRef = ref<InstanceType<typeof ChartTable> | null>(null)
+const isOpen = ref(false)
+const compare = ref(false)
+const loading = ref(false)
+const error = ref(false)
+const hours = Array.from({ length: 24 }, (_, hour) => hour)
+const report = shallowRef<{
+  date: DateValue
+  currentApps: AppData[]
+  previousApps: DailyLogModels[]
+  current: { name: string, seconds: number[] }
+  previous: { name: string, seconds: number[] }
+  lastStartedHour: number
+  isToday: boolean
+}>()
+let requestId = 0
 
 onMounted(() => {
-  selectedDate.value = today(getLocalTimeZone())
+  selectedDate.value = today(timeZone)
   selectedDateChange(selectedDate.value)
 })
-
-// control popover state
-const isOpen = ref(false)
+onUnmounted(() => {
+  requestId++
+})
 
 function selectedDateChange(date: DateValue | undefined) {
   if (date) {
-    const time = `${date.year}-${date.month.toString().padStart(2, '0')}-${date.day.toString().padStart(2, '0')}`
-    getDataByTime(time)
+    void load(date)
     isOpen.value = false
   }
 }
@@ -54,60 +68,69 @@ const isDateUnavailable: CalendarRootProps['isDateUnavailable'] = (date) => {
   return date.year > now.getFullYear() || (date.year === now.getFullYear() && date.month > now.getMonth() + 1) || (date.year === now.getFullYear() && date.month === now.getMonth() + 1 && date.day > now.getDate())
 }
 
-const appData: Ref<AppData[]> = ref([])
-const currentAppInfo: Ref<AppData[]> = ref([])
-const lastAppInfo: Ref<DailyLogModels[]> = ref([])
-const xAxis = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
-
-async function getDataByTime(time: string) {
-  const dailyData = await getUsageTimeApi.getPerHourTimeOneDay(time)
-  currentAppInfo.value = await getSelectAppData(time)
-  lastAppInfo.value = await getLastAppData(time)
-  appData.value = await useAppDetail(dailyData)
-  calcChartData(dailyData)
-}
-
-async function getSelectAppData(time: string) {
-  const selectDate = `${time} 00:00:00`
-  const selectedList = await getUsageTimeApi.getDailyTime(selectDate)
-  return useAppDetail(selectedList)
-}
-
-async function getLastAppData(time: string) {
-  const currentTime = new Date(`${time} 00:00:00`)
-  const lastTime = new Date(currentTime)
-  lastTime.setDate(currentTime.getDate() - 1)
-  const lastDate = formatDate(lastTime)
-  const lastDataList = await getUsageTimeApi.getDailyTime(lastDate)
-  return lastDataList
-}
-
-async function calcChartData(data: HoursLogModels[]) {
-  const summary: Record<string, Record<number, number>> = {}
-  for (let i = 0; i <= 23; i++) {
-    summary[i.toString().padStart(2, '0')] = {}
+function hourlySeconds(records: HoursLogModels[]) {
+  const totals = hours.map(() => 0)
+  for (const record of records) {
+    const hour = Number(record.hoursTime.slice(11, 13))
+    if (Number.isInteger(hour) && hour >= 0 && hour < totals.length)
+      totals[hour] += record.time
   }
-  data.forEach((item) => {
-    const hour = item.hoursTime.substring(11, 13) // 只取小时部分
-    const appModelId = item.appModelId
-    const time = item.time
+  return totals
+}
 
-    if (!summary[hour][appModelId]) {
-      summary[hour][appModelId] = 0
+async function load(date: DateValue) {
+  const request = ++requestId
+  loading.value = true
+  error.value = false
+  try {
+    const current = toCalendarDate(date)
+    const previous = current.subtract({ days: 1 })
+    const currentKey = current.toString()
+    const previousKey = previous.toString()
+    const [currentHours, previousHours, currentDays, previousDays] = await Promise.all([
+      getUsageTimeApi.getPerHourTimeOneDay(currentKey),
+      getUsageTimeApi.getPerHourTimeOneDay(previousKey),
+      getUsageTimeApi.getDailyTime(`${currentKey} 00:00:00`),
+      getUsageTimeApi.getDailyTime(`${previousKey} 00:00:00`),
+    ])
+    const apps = await useAppDetail(currentDays)
+    if (request !== requestId)
+      return
+    const isToday = current.compare(today(timeZone)) === 0
+    report.value = {
+      date,
+      currentApps: apps,
+      previousApps: previousDays,
+      current: { name: isToday ? `今天 · ${currentKey}` : currentKey, seconds: hourlySeconds(currentHours) },
+      previous: { name: isToday ? `昨天 · ${previousKey}` : previousKey, seconds: hourlySeconds(previousHours) },
+      lastStartedHour: isToday ? new Date().getHours() : 23,
+      isToday,
     }
-    summary[hour][appModelId] += time
-  })
-
-  const minuteTotals: number[] = []
-  const secondTotals: number[] = []
-
-  for (const hour in summary) {
-    secondTotals[Number(hour)] = Object.values(summary[hour]).reduce((acc, curr) => acc + curr, 0)
-    minuteTotals[Number(hour)] = Math.floor(secondTotals[Number(hour)] / 60)
   }
-
-  chartTableRef.value && chartTableRef.value.initChart(getDayOptions(xAxis, minuteTotals, secondTotals))
+  catch {
+    if (request === requestId)
+      error.value = true
+  }
+  finally {
+    if (request === requestId)
+      loading.value = false
+  }
 }
+
+const comparisonLabel = computed(() => compare.value && report.value
+  ? `${report.value.current.name}与${report.value.previous.name}的每小时用时对比`
+  : undefined)
+const dateLabel = computed(() => selectedDate.value ? df.format(selectedDate.value.toDate(timeZone)) : '')
+
+watch([report, compare], ([data, enabled]) => {
+  if (!data)
+    return
+  const { current, previous, lastStartedHour } = data
+  const options = enabled
+    ? getDayComparisonOptions(hours, { name: current.name, seconds: current.seconds.map((seconds, hour) => hour <= lastStartedHour ? seconds : null) }, previous)
+    : getDayOptions(hours, current.seconds.map(seconds => Math.floor(seconds / 60)), current.seconds)
+  chartTableRef.value?.initChart(options)
+}, { flush: 'post' })
 </script>
 
 <template>
@@ -115,13 +138,14 @@ async function calcChartData(data: HoursLogModels[]) {
     <PopoverTrigger as-child>
       <Button
         variant="outline"
+        :aria-label="dateLabel ? `选择统计日期，当前为${dateLabel}` : '选择统计日期'"
         :class="cn(
           'w-[180px] justify-start text-left font-normal',
           !selectedDate && 'text-muted-foreground',
         )"
       >
         <CalendarIcon class="mr-2 h-4 w-4" />
-        {{ selectedDate ? df.format(selectedDate.toDate(getLocalTimeZone())) : "选择日期" }}
+        {{ dateLabel || '选择日期' }}
       </Button>
     </PopoverTrigger>
     <PopoverContent class="w-auto p-0">
@@ -131,5 +155,19 @@ async function calcChartData(data: HoursLogModels[]) {
       />
     </PopoverContent>
   </Popover>
-  <ChartTable ref="chartTableRef" :current-app-info="currentAppInfo" :last-app-info="lastAppInfo" :selected-date="selectedDate" />
+  <p v-if="error" class="error-message" role="alert">
+    读取统计失败，请重新选择日期。
+  </p>
+  <ChartTable ref="chartTableRef" :current-app-info="report?.currentApps ?? []" :last-app-info="report?.previousApps ?? []" :selected-date="report?.date" :comparison-label="comparisonLabel">
+    <template #trend-controls>
+      <div class="flex gap-1 rounded-md bg-muted p-1" role="group" aria-label="趋势图显示方式">
+        <Button size="sm" :variant="compare ? 'ghost' : 'outline'" :aria-pressed="!compare" :disabled="loading || !report" @click="compare = false">
+          单日
+        </Button>
+        <Button size="sm" :variant="compare ? 'outline' : 'ghost'" :aria-pressed="compare" :disabled="loading || !report" @click="compare = true">
+          {{ report?.isToday ? '今天 vs 昨天' : '与前一天对比' }}
+        </Button>
+      </div>
+    </template>
+  </ChartTable>
 </template>

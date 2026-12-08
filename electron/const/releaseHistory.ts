@@ -1,6 +1,17 @@
 // Keep the local history available even when the update server cannot be reached.
 export const releaseHistory = [
   {
+    version: '0.0.6',
+    date: '2026-12-08',
+    title: '网站图表与按小时对比',
+    notes: [
+      '网站页新增用时排行和趋势图，可按小时、天或月查看。',
+      '统计页可用两条折线对比今天和昨天每个小时的应用用时。',
+      '左侧导航改为「详情」，列表和应用标题显示图标。',
+      '修复分类页长列表滚动超出窗口的问题。',
+    ],
+  },
+  {
     version: '0.0.5',
     date: '2026-12-07',
     title: '让 Agent 查询 TaiM 统计',

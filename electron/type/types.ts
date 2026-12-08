@@ -34,3 +34,19 @@ export interface AppData {
   iconFile: string
   totalTime: number
 }
+
+export type WebsiteGroup = 'domain' | 'url'
+
+export interface WebsiteRow {
+  browser: string
+  url: string
+  domain: string
+  title: string
+  time: number
+  pageCount: number
+}
+
+export interface WebsiteReport {
+  rows: WebsiteRow[]
+  timeline: { browser: string, site: string, period: string, time: number }[]
+}

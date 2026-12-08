@@ -217,6 +217,20 @@ export async function testWebsites(test, { temporary, win, invoke, js, waitText 
     assert.equal(byDomain.find(r => r.domain === 'example.test').title, 'Page B')
     assert.equal(byDomain.find(r => r.domain === 'example.test').pageCount, 2)
     assert.equal((await invoke('websites:range', '2026-11-18', '2026-11-18', 'url')).filter(r => r.domain === 'example.test').length, 2)
+    const hourly = await invoke('websites:report', '2026-11-18', '2026-11-18', 'domain')
+    assert.deepEqual(hourly.rows, byDomain)
+    assert.deepEqual(hourly.timeline.filter(row => row.site === 'example.test'), [
+      { browser: 'chrome', site: 'example.test', period: '2026-11-18 10', time: 5.5 },
+    ])
+    const daily = await invoke('websites:report', '2026-11-18', '2026-11-19', 'url')
+    assert.deepEqual(daily.timeline.filter(row => row.site === 'https://midnight.test/').sort((a, b) => a.period.localeCompare(b.period)), [
+      { browser: 'chrome', site: 'https://midnight.test/', period: '2026-11-18', time: 1 },
+      { browser: 'chrome', site: 'https://midnight.test/', period: '2026-11-19', time: 1 },
+    ])
+    const monthly = await invoke('websites:report', '2026-10-01', '2026-11-19', 'domain')
+    assert.deepEqual(monthly.timeline.filter(row => row.site === 'midnight.test'), [
+      { browser: 'chrome', site: 'midnight.test', period: '2026-11', time: 2 },
+    ])
     await assert.rejects(() => invoke('websites:range', '2026-02-30', '2026-11-18', 'url'))
     await assert.rejects(() => invoke('websites:range', '2026-11-18', '2026-11-18', 'invalid'))
     await js('location.hash = \'#/websites\'')
@@ -226,10 +240,40 @@ export async function testWebsites(test, { temporary, win, invoke, js, waitText 
     await waitText('example.test')
     assert.equal(await js('[...document.querySelectorAll(\'.website-table tbody tr\')].filter(row => row.textContent.includes(\'example.test\')).length'), 1)
     await waitText('查看 2 个页面')
+    await waitText('用时趋势 · 每小时')
+    await waitText('网站用时排行')
+    assert.equal(await js('!!document.querySelector(\'.website-charts canvas\')'), true)
+    assert.match(await js('document.querySelector(\'.website-ranking li\').textContent'), /example\.test.*6秒/s)
     await fs.writeFile(path.join(temporary, 'websites-grouped.png'), (await win.webContents.capturePage()).toPNG())
     await chooseSelect(js, '网站汇总方式', '按具体网址')
     await waitText('https://example.test/a?lesson=1')
+    await waitText('页面用时排行')
+    const search = value => js(`(() => {
+      const field = document.querySelector('[aria-label="搜索网站"]');
+      field.value = ${JSON.stringify(value)};
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`)
+    await search('lesson=1')
+    await waitText('峰值 10:00 · 2秒')
+    assert.equal(await js('document.querySelectorAll(\'.website-ranking li\').length'), 1)
+    await search('missing-url')
+    await waitText('暂无匹配的网站记录')
+    assert.equal(await js('!!document.querySelector(\'.website-charts\')'), false)
+    await search('')
     await fs.writeFile(path.join(temporary, 'websites.png'), (await win.webContents.capturePage()).toPNG())
+    const changeEnd = value => js(`(() => {
+      const field = document.querySelector('[aria-label="网站结束日期"]');
+      field.value = ${JSON.stringify(value)};
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`)
+    const applyRange = () => js('[...document.querySelectorAll(\'button\')].find(button => button.textContent.trim() === \'查询 / 刷新\').click()')
+    await changeEnd('2026-11-19')
+    await waitText('用时趋势 · 每小时')
+    await applyRange()
+    await waitText('用时趋势 · 每天')
+    await changeEnd('2026-11-18')
+    await applyRange()
+    await waitText('用时趋势 · 每小时')
     const exportPath = path.join(temporary, 'websites.csv')
     dialog.showSaveDialog = async () => ({ canceled: false, filePath: exportPath })
     await js(`(() => {
@@ -263,6 +307,8 @@ export async function testWebsites(test, { temporary, win, invoke, js, waitText 
     await waitText('https://example.test/a?lesson=1')
     await waitText('example.test · 查看全部网站')
     assert.equal(await js('[...document.querySelectorAll(\'.website-table tbody tr\')].length'), 2)
+    await waitText('页面用时排行')
+    assert.equal(await js('document.querySelectorAll(\'.website-ranking li\').length'), 2)
   })
   await test('Website backup validation supports old backups and rejects unsafe or duplicate website records', () => {
     const backup = { format: 'taim-backup', version: 1, exportedAt: new Date().toISOString(), apps: [], hours: [], categories: [] }

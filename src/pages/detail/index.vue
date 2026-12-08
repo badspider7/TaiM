@@ -6,6 +6,7 @@ import type { AppData, HoursLogModels } from '@@/type/types'
 import { useAppDetail } from '@/hooks/useAppDetail'
 import { Time, formatDate } from '@/utils/timerEvent'
 import { useAppInfo } from '@/store/app'
+import AppIcon from '@/components/AppIcon.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import AppUsageTrend from '@/components/AppUsageTrend.vue'
 import DateRangeFilter from '@/components/DateRangeFilter.vue'
@@ -145,8 +146,9 @@ onMounted(load)
         <thead><tr><th>应用</th><th>分类</th><th>使用时间</th><th aria-label="打开应用详情" /></tr></thead><tbody>
           <tr v-for="a in rows" :key="a.id" class="cursor-pointer" @click="selectApp(String(a.id))">
             <td>
-              <button class="text-left font-medium hover:underline" @click.stop="selectApp(String(a.id))">
-                {{ a.alias || a.name }}
+              <button type="button" class="flex items-center gap-3 text-left font-medium hover:underline" @click.stop="selectApp(String(a.id))">
+                <AppIcon :icon="a.iconFile" :name="a.alias || a.name" class="size-8" />
+                <span class="break-words">{{ a.alias || a.name }}</span>
               </button>
             </td><td>{{ categories.find(c => c.id === a.categoryId)?.name || '未分类' }}</td><td class="whitespace-nowrap tabular-nums">
               {{ Time.toString(a.totalTime) }}
@@ -164,7 +166,8 @@ onMounted(load)
       </Button>
     </NoData>
     <div v-if="selected" class="surface mt-4 p-4">
-      <h2 class="section-title">
+      <h2 class="section-title flex items-center gap-3">
+        <AppIcon :icon="selected.iconFile" :name="selected.alias || selected.name" class="size-9" />
         {{ selected.alias || selected.name }}
       </h2>
       <p class="text-sm text-muted-foreground break-all my-2">
