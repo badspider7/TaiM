@@ -1,7 +1,7 @@
 // Keep the local history available even when the update server cannot be reached.
 export const releaseHistory = [
   {
-    version: '0.0.6',
+    version: '0.0.7',
     date: '2026-12-08',
     title: '网站图表与按小时对比',
     notes: [

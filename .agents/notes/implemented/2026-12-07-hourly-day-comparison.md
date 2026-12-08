@@ -28,7 +28,7 @@ Status: implemented
 
 ## 验证与限制
 
-`pnpm lint`、`pnpm build` 和 `pnpm test` 通过。Electron 回归验证两天的同小时读数、未来时段、历史日期、浅色和深色配色、时段详情以及切回单日图。构建报告 ECharts 图表块约 518 kB，超过 Vite 的 500 kB 提示阈值。
+`pnpm lint`、`pnpm build` 和 `pnpm test` 通过。Electron 回归验证两天的同小时读数、未来时段、历史日期、浅色和深色配色、时段详情以及切回单日图。时段明细夹具固定查询零点，验证它会合计该小时的已有测试记录和本用例新增记录。构建报告 ECharts 图表块约 518 kB，超过 Vite 的 500 kB 提示阈值。
 
 ## 提交追踪
 

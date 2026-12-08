@@ -510,7 +510,7 @@ async function run() {
     })
     await test('Daily statistics compare matching hours and keep drilldown on the selected date', async () => {
       const { getDayComparisonOptions } = await import('../src/pages/statistic/components/chartOptions.ts')
-      const { formatDate } = await import('../src/utils/timerEvent.ts')
+      const { Time, formatDate } = await import('../src/utils/timerEvent.ts')
       const { chooseSelect } = await import('./ui-select.mjs')
       const options = getDayComparisonOptions([0, 1], { name: '今天', seconds: [45, null] }, { name: '昨天', seconds: [90, 120] })
       assert.deepEqual(options.series.map(series => [series.type, series.data]), [['line', [45, null]], ['line', [90, 120]]])
@@ -525,14 +525,18 @@ async function run() {
       const todayKey = formatDate(now).slice(0, 10)
       const yesterdayKey = formatDate(yesterday).slice(0, 10)
       const beforeKey = formatDate(before).slice(0, 10)
-      const hour = `${String(Math.max(0, now.getHours() - 1)).padStart(2, '0')}:00`
-      const previousPeak = hour === '17:00' ? '19:00' : '17:00'
+      const hour = '00:00'
+      const todayHour = `${todayKey} ${hour}:00`
+      const existing = db.prepare(`
+        SELECT COALESCE(SUM(h.time), 0) AS total FROM HoursLogModels h
+        JOIN AppModels a ON a.id = h.appModelId WHERE h.hoursTime = ?
+      `).get(todayHour).total
       const model = db.prepare('SELECT id FROM AppModels WHERE name = ?').get(record.name)
       const insert = db.prepare('INSERT INTO HoursLogModels(hoursTime, time, appModelId) VALUES (?, ?, ?)')
       const ids = [
-        insert.run(`${todayKey} ${hour}:00`, 75, model.id).lastInsertRowid,
+        insert.run(todayHour, 75, model.id).lastInsertRowid,
         insert.run(`${yesterdayKey} ${hour}:00`, 125, model.id).lastInsertRowid,
-        insert.run(`${yesterdayKey} ${previousPeak}:00`, 195, model.id).lastInsertRowid,
+        insert.run(`${yesterdayKey} 17:00:00`, 195, model.id).lastInsertRowid,
       ]
       try {
         await js('location.hash = \'#/statistics\'')
@@ -549,7 +553,7 @@ async function run() {
         await pause(450)
         await fs.writeFile(path.join(temporary, 'statistics-day-comparison.png'), (await win.webContents.capturePage()).toPNG())
         await chooseSelect(js, '选择时段查看应用明细', hour)
-        await waitText('使用时间1分钟15秒')
+        await waitText(`使用时间${Time.toString(existing + 75)}`)
         await js('document.querySelector(\'button[aria-label^="选择统计日期"]\').click()')
         await js(`(() => {
           const selector = '[data-radix-vue-calendar-cell-trigger][data-value="${yesterdayKey}"]:not([data-disabled])';
