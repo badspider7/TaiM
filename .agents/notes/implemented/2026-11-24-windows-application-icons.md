@@ -26,7 +26,7 @@ Node 和 PowerShell 显式使用 UTF-8 通过标准输入传递完整路径。�
 
 ## 涉及文件
 
-- [appIcons.ts](../../../electron/utils/appIcons.ts) 读取 Windows 内嵌图标和包资源，缓存结果并刷新已保存图标。
+- [appIcons.ts](../../../electron/utils/appIcons.ts) 读取 Windows 内嵌图标和包资源，缓存结果并刷新已保存图标。[AppIcon.vue](../../../src/components/AppIcon.vue) 在应用行、详情表格和单个应用标题中显示缓存图标或名称首字符。
 - [integration.mjs](../../../tests/integration.mjs) 验证无图标 exe、包资源、高清图标，以及中文目录下已有记录的图标回填和时长保留。
 - [记录索引](../README.md) 收录本决定。
 

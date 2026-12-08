@@ -22,7 +22,7 @@ Status: implemented
 ## 涉及文件
 
 - [ChartTable.vue](../../../src/components/ChartTable.vue) 管理图表实例、主题、尺寸、时段选择与结果反馈。
-- [charts.ts](../../../src/lib/charts.ts) 注册图表组件，移除原图形高亮所用的 GraphicComponent。
+- [charts.ts](../../../src/lib/charts.ts) 注册图表组件，移除原图形高亮所用的 GraphicComponent。折线和图例也用于[按天对比](2026-12-07-hourly-day-comparison.md)，复用这里的主题与时段选择。
 - [统计页](../../../src/pages/statistic/index.vue)、[统计页签](../../../src/pages/statistic/Tab.vue) 与 [AppDetail.vue](../../../src/components/AppDetail.vue) 承接页面布局、日周月年切换与应用明细。
 - [integration.mjs](../../../tests/integration.mjs) 和 [ui-select.mjs](../../../tests/ui-select.mjs) 覆盖时段选择、返回排行和周期切换。
 

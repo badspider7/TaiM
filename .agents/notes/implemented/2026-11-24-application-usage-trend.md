@@ -23,7 +23,7 @@ Status: implemented
 ## 涉及文件
 
 - [应用详情](../../../src/pages/detail/index.vue) 查询小时数据并传入图表，保持日期与应用选择一致。
-- [AppUsageTrend.vue](../../../src/components/AppUsageTrend.vue) 生成时段与图表，响应主题和尺寸变化。
+- [AppUsageTrend.vue](../../../src/components/AppUsageTrend.vue) 筛选当前应用，[usagePeriods.ts](../../../electron/utils/usagePeriods.ts) 提供时段边界和补零，[UsageTrendChart.vue](../../../src/components/UsageTrendChart.vue) 绘制图表并响应主题和尺寸变化。时段与绘图逻辑也供[网站页](2026-12-07-website-usage-charts.md)使用。
 - [integration.mjs](../../../tests/integration.mjs) 验证单日与多日图表出现并保存渲染截图。
 - [记录索引](../README.md) 收录本决定。
 

@@ -21,7 +21,7 @@ Status: implemented
 
 ## 涉及文件
 
-- [分类页](../../../src/pages/category/index.vue) 维护范围、计数、选中状态与滚动列表。
+- [分类页](../../../src/pages/category/index.vue) 维护范围、计数、选中状态与滚动列表。应用列表为行内下拉框的隐藏原生控件提供定位边界，使长列表的滚动范围留在面板内。
 - [integration.mjs](../../../tests/integration.mjs) 和 [ui-select.mjs](../../../tests/ui-select.mjs) 验证分类切换、搜索、长列表、单个应用与批量操作。
 - [README.md](../../../README.md) 描述日常归类方式。
 
@@ -29,7 +29,10 @@ Status: implemented
 
 `pnpm lint`、`pnpm build`、`pnpm test` 均通过。Electron 回归验证了待归类范围、按分类筛选、重分类、搜索结果全选、拖放、单项归类后移出、批量清空待办及 690 像素宽窗口适配。使用包含 30 项新增待归类应用的长列表检查独立滚动，并查看桌面截图。测试使用临时数据库。
 
+滚动边界回归在同一个长列表中连续发送滚轮输入，验证列表停在最后一项、窗口文档没有横向或纵向滚动范围、标题栏仍在窗口顶部。
+
 ## 提交追踪
 
+- 列表滚动修复提交为 `2777161c2c91aac492d2c565079dba687881e879`，基准 `HEAD` 为 `1219e39520518fe7de9b59bd8a7fc5dff0f0c8ab`。
 - 实现提交：`d7ae1c0fe425efca73d916a2c03ad638e25b5b87`。
 - 基准 `HEAD`：`423215a181dd3bb6cc605b325d29b33b6ab5c323`。

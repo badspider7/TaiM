@@ -60,6 +60,9 @@
 
 ## 已实施记录
 
+- [按天统计用折线对比相邻日期](implemented/2026-12-07-hourly-day-comparison.md)
+- [网站记录显示用时趋势和排行](implemented/2026-12-07-website-usage-charts.md)
+
 - [MCP 以本机只读子进程运行](implemented/2026-12-07-mcp-local-process.md)
 - [MCP 查询的日期、时长和数据范围](implemented/2026-12-07-mcp-usage-aggregation.md)
 
